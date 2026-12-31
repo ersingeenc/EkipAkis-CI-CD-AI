@@ -1,6 +1,7 @@
 package com.ekipakis.status.client;
 
 import com.ekipakis.status.exception.ExternalServiceException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -10,11 +11,12 @@ public class WorkspaceClient {
 
     private final RestClient restClient;
 
-    public WorkspaceClient() {
+    public WorkspaceClient(
+            @Value("${WORKSPACE_SERVICE_URL:http://localhost:8082}") String serviceUrl) {
 
         this.restClient =
                 RestClient.create(
-                        "http://localhost:8082"
+                        serviceUrl
                 );
     }
 

@@ -4,6 +4,7 @@ import com.ekipakis.dashboard.dto.BlockerResponse;
 import com.ekipakis.dashboard.dto.WorkStatusResponse;
 import com.ekipakis.dashboard.exception.ExternalServiceException;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -15,11 +16,12 @@ public class StatusClient {
 
     private final RestClient restClient;
 
-    public StatusClient() {
+    public StatusClient(
+            @Value("${STATUS_SERVICE_URL:http://localhost:8084}") String serviceUrl) {
 
         this.restClient =
                 RestClient.create(
-                        "http://localhost:8084"
+                        serviceUrl
                 );
     }
 

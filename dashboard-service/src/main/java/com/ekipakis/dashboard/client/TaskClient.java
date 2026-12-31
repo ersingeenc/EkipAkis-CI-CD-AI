@@ -3,6 +3,7 @@ package com.ekipakis.dashboard.client;
 import com.ekipakis.dashboard.dto.TaskResponse;
 import com.ekipakis.dashboard.exception.ExternalServiceException;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -14,11 +15,12 @@ public class TaskClient {
 
     private final RestClient restClient;
 
-    public TaskClient() {
+    public TaskClient(
+            @Value("${TASK_SERVICE_URL:http://localhost:8083}") String serviceUrl) {
 
         this.restClient =
                 RestClient.create(
-                        "http://localhost:8083"
+                        serviceUrl
                 );
     }
 

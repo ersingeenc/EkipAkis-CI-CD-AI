@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 // Ayrı olarak çalıştırılır: KURULUM.md dosyasına bakın.
 @EnabledIfEnvironmentVariable(named = "EKIPAKIS_WORKSPACE_TEST", matches = "true")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
-        properties = "spring.datasource.url=jdbc:postgresql://localhost:5432/ekipakis_task_test")
+        properties = "spring.datasource.url=${TEST_DATABASE_URL:jdbc:postgresql://localhost:5432/ekipakis_task_test}")
 class TaskWorkspaceIntegrationTest {
 
     @Autowired

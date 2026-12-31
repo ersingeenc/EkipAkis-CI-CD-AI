@@ -1,0 +1,176 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER .env içinde belirtilmeli}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env içinde belirtilmeli}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ekipakis_postgres:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  auth-service:
+    build: ./auth-service
+    restart: on-failure
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ekipakis_auth
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env içinde belirtilmeli}
+
+  workspace-service:
+    build: ./workspace-service
+    restart: on-failure
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ekipakis_workspace
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+
+  task-service:
+    build: ./task-service
+    restart: on-failure
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ekipakis_task
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      WORKSPACE_SERVICE_URL: http://workspace-service:8082
+
+  status-service:
+    build: ./status-service
+    restart: on-failure
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ekipakis_status
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      WORKSPACE_SERVICE_URL: http://workspace-service:8082
+
+  dashboard-service:
+    build: ./dashboard-service
+    restart: on-failure
+    environment:
+      WORKSPACE_SERVICE_URL: http://workspace-service:8082
+      TASK_SERVICE_URL: http://task-service:8083
+      STATUS_SERVICE_URL: http://status-service:8084
+
+  api-gateway:
+    build: ./api-gateway
+    restart: on-failure
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      APP_JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env içinde belirtilmeli}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:5173:5173"
+
+  auth-tests:
+    profiles: ["test"]
+    build:
+      context: ./auth-service
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET}
+      TEST_DATABASE_URL: jdbc:postgresql://postgres:5432/ekipakis_auth_test
+    command: ["mvn", "-B", "-Dtest=AuthServiceTest,AuthIntegrationTest", "test"]
+    volumes:
+      - ./auth-service/target/surefire-reports:/app/target/surefire-reports
+
+  workspace-tests:
+    profiles: ["test"]
+    build:
+      context: ./workspace-service
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET}
+      TEST_DATABASE_URL: jdbc:postgresql://postgres:5432/ekipakis_workspace_test
+    command: ["mvn", "-B", "-Dtest=WorkspaceServiceTest,WorkspaceIntegrationTest", "test"]
+    volumes:
+      - ./workspace-service/target/surefire-reports:/app/target/surefire-reports
+
+  task-tests:
+    profiles: ["test"]
+    build:
+      context: ./task-service
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET}
+      TEST_DATABASE_URL: jdbc:postgresql://postgres:5432/ekipakis_task_test
+    command: ["mvn", "-B", "-Dtest=TaskServiceTest,TaskCommentServiceTest,TaskHistoryServiceTest,TaskIntegrationTest", "test"]
+    volumes:
+      - ./task-service/target/surefire-reports:/app/target/surefire-reports
+
+  status-tests:
+    profiles: ["test"]
+    build:
+      context: ./status-service
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET}
+      TEST_DATABASE_URL: jdbc:postgresql://postgres:5432/ekipakis_status_test
+    command: ["mvn", "-B", "-Dtest=StatusServiceTest,BlockerServiceTest,StatusIntegrationTest", "test"]
+    volumes:
+      - ./status-service/target/surefire-reports:/app/target/surefire-reports
+
+  dashboard-tests:
+    profiles: ["test"]
+    build:
+      context: ./dashboard-service
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET}
+    command: ["mvn", "-B", "-Dtest=DashboardServiceTest,DashboardIntegrationTest", "test"]
+    volumes:
+      - ./dashboard-service/target/surefire-reports:/app/target/surefire-reports
+
+volumes:
+  ekipakis_postgres:

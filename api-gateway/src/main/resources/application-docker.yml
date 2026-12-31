@@ -1,0 +1,30 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth-service
+              uri: http://auth-service:8081
+              predicates:
+                - Path=/auth/**
+            - id: workspace-service
+              uri: http://workspace-service:8082
+              predicates:
+                - Path=/workspaces/**
+            - id: task-service
+              uri: http://task-service:8083
+              predicates:
+                - Path=/tasks/**
+            - id: status-service
+              uri: http://status-service:8084
+              predicates:
+                - Path=/statuses/**
+            - id: blocker-service-route
+              uri: http://status-service:8084
+              predicates:
+                - Path=/blockers/**
+            - id: dashboard-service
+              uri: http://dashboard-service:8085
+              predicates:
+                - Path=/dashboard/**
