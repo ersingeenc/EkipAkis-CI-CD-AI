@@ -1,13 +1,16 @@
 package com.ekipakis.auth.service;
 
+import com.ekipakis.auth.dto.AuthResponse;
+import com.ekipakis.auth.dto.LoginRequest;
 import com.ekipakis.auth.dto.RegisterRequest;
+import com.ekipakis.auth.dto.RegisterResponse;
 import com.ekipakis.auth.entity.Role;
 import com.ekipakis.auth.entity.User;
+import com.ekipakis.auth.exception.AuthenticationException;
+import com.ekipakis.auth.exception.BusinessException;
 import com.ekipakis.auth.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.ekipakis.auth.dto.AuthResponse;
-import com.ekipakis.auth.dto.LoginRequest;
 
 @Service
 public class AuthService {
@@ -26,46 +29,73 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-
-    public User register(RegisterRequest request) {
+    public RegisterResponse register(RegisterRequest request) {
 
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Bu e-posta zaten kullanılıyor.");
+
+            throw new BusinessException(
+                    "Bu e-posta adresi zaten kullanılıyor."
+            );
         }
 
         User user = User.builder()
                 .name(request.getName())
                 .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .role(Role.MEMBER)
+                .password(
+                        passwordEncoder.encode(
+                                request.getPassword()
+                        )
+                )
+                .role(Role.UYE)
                 .build();
 
-        return userRepository.save(user);
+        User savedUser =
+                userRepository.save(user);
+
+        return new RegisterResponse(
+                savedUser.getId(),
+                savedUser.getName(),
+                savedUser.getEmail(),
+                savedUser.getRole().name()
+        );
     }
 
     public AuthResponse login(LoginRequest request) {
 
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() ->
-                        new RuntimeException("Kullanıcı bulunamadı.")
+        User user =
+                userRepository
+                        .findByEmail(request.getEmail())
+                        .orElseThrow(() ->
+                                new AuthenticationException(
+                                        "E-posta veya şifre hatalı."
+                                )
+                        );
+
+        boolean passwordCorrect =
+                passwordEncoder.matches(
+                        request.getPassword(),
+                        user.getPassword()
                 );
 
-        if (!passwordEncoder.matches(
-                request.getPassword(),
-                user.getPassword())) {
+        if (!passwordCorrect) {
 
-            throw new RuntimeException("Şifre hatalı.");
+            throw new AuthenticationException(
+                    "E-posta veya şifre hatalı."
+            );
         }
 
-        String token = jwtService.generateToken(
-                user.getEmail(),
-                user.getRole().name()
-        );
+        String token =
+                jwtService.generateToken(
+                        user.getId(),
+                        user.getEmail(),
+                        user.getRole().name()
+                );
 
         return new AuthResponse(
                 token,
                 user.getId(),
                 user.getName(),
+                user.getEmail(),
                 user.getRole().name()
         );
     }

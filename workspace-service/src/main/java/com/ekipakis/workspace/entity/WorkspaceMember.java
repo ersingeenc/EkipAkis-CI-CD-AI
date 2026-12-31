@@ -7,7 +7,12 @@ import lombok.*;
 @Table(
         name = "workspace_members",
         uniqueConstraints = {
-                @UniqueConstraint(columnNames = {"workspace_id", "user_id"})
+                @UniqueConstraint(
+                        columnNames = {
+                                "workspace_id",
+                                "user_id"
+                        }
+                )
         }
 )
 @Getter
@@ -21,9 +26,19 @@ public class WorkspaceMember {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "workspace_id", nullable = false)
+    @Column(
+            name = "workspace_id",
+            nullable = false
+    )
     private Long workspaceId;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(
+            name = "user_id",
+            nullable = false
+    )
     private Long userId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WorkspaceRole role;
 }

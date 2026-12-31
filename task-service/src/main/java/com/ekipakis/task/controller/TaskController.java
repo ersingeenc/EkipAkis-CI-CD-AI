@@ -3,7 +3,9 @@ package com.ekipakis.task.controller;
 import com.ekipakis.task.dto.CreateTaskRequest;
 import com.ekipakis.task.dto.UpdateTaskStatusRequest;
 import com.ekipakis.task.entity.Task;
+import com.ekipakis.task.enums.TaskStatus;
 import com.ekipakis.task.service.TaskService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,16 +17,30 @@ public class TaskController {
 
     private final TaskService taskService;
 
-    public TaskController(TaskService taskService) {
+    public TaskController(
+            TaskService taskService) {
+
         this.taskService = taskService;
     }
 
     @PostMapping
     public ResponseEntity<Task> create(
-            @RequestBody CreateTaskRequest request) {
+            @RequestHeader("X-User-Id")
+            Long userId,
+
+            @RequestHeader("X-User-Role")
+            String role,
+
+            @Valid
+            @RequestBody
+            CreateTaskRequest request) {
 
         return ResponseEntity.ok(
-                taskService.create(request)
+                taskService.create(
+                        request,
+                        userId,
+                        role
+                )
         );
     }
 
@@ -50,7 +66,9 @@ public class TaskController {
             @PathVariable Long workspaceId) {
 
         return ResponseEntity.ok(
-                taskService.getByWorkspace(workspaceId)
+                taskService.getByWorkspace(
+                        workspaceId
+                )
         );
     }
 
@@ -59,32 +77,97 @@ public class TaskController {
             @PathVariable Long userId) {
 
         return ResponseEntity.ok(
-                taskService.getByUser(userId)
+                taskService.getByUser(
+                        userId
+                )
         );
     }
 
-    @GetMapping("/workspace/{workspaceId}/user/{userId}")
-    public ResponseEntity<List<Task>> getUserTasksInWorkspace(
+    @GetMapping(
+            "/workspace/{workspaceId}/user/{userId}"
+    )
+    public ResponseEntity<List<Task>>
+    getUserTasksInWorkspace(
             @PathVariable Long workspaceId,
             @PathVariable Long userId) {
 
         return ResponseEntity.ok(
-                taskService.getUserTasksInWorkspace(
-                        workspaceId,
-                        userId
-                )
+                taskService
+                        .getUserTasksInWorkspace(
+                                workspaceId,
+                                userId
+                        )
+        );
+    }
+
+    @GetMapping(
+            "/workspace/{workspaceId}/status/{status}"
+    )
+    public ResponseEntity<List<Task>>
+    getWorkspaceTasksByStatus(
+            @PathVariable Long workspaceId,
+            @PathVariable TaskStatus status) {
+
+        return ResponseEntity.ok(
+                taskService
+                        .getWorkspaceTasksByStatus(
+                                workspaceId,
+                                status
+                        )
+        );
+    }
+
+    @GetMapping(
+            "/user/{userId}/status/{status}"
+    )
+    public ResponseEntity<List<Task>>
+    getUserTasksByStatus(
+            @PathVariable Long userId,
+            @PathVariable TaskStatus status) {
+
+        return ResponseEntity.ok(
+                taskService
+                        .getUserTasksByStatus(
+                                userId,
+                                status
+                        )
+        );
+    }
+
+    @GetMapping("/deadline/upcoming")
+    public ResponseEntity<List<Task>>
+    getUpcomingTasks(
+            @RequestParam(
+                    defaultValue = "7"
+            )
+            int days) {
+
+        return ResponseEntity.ok(
+                taskService
+                        .getUpcomingTasks(days)
         );
     }
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<Task> updateStatus(
             @PathVariable Long id,
-            @RequestBody UpdateTaskStatusRequest request) {
+
+            @RequestHeader("X-User-Id")
+            Long userId,
+
+            @RequestHeader("X-User-Role")
+            String role,
+
+            @Valid
+            @RequestBody
+            UpdateTaskStatusRequest request) {
 
         return ResponseEntity.ok(
                 taskService.updateStatus(
                         id,
-                        request.getStatus()
+                        request.getStatus(),
+                        userId,
+                        role
                 )
         );
     }

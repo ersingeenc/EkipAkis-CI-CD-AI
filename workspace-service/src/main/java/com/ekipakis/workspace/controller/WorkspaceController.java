@@ -2,9 +2,11 @@ package com.ekipakis.workspace.controller;
 
 import com.ekipakis.workspace.dto.AddMemberRequest;
 import com.ekipakis.workspace.dto.CreateWorkspaceRequest;
+import com.ekipakis.workspace.dto.UpdateMemberRoleRequest;
 import com.ekipakis.workspace.entity.Workspace;
 import com.ekipakis.workspace.entity.WorkspaceMember;
 import com.ekipakis.workspace.service.WorkspaceService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,10 +26,14 @@ public class WorkspaceController {
 
     @PostMapping
     public ResponseEntity<Workspace> create(
-            @RequestBody CreateWorkspaceRequest request) {
+            @Valid
+            @RequestBody
+            CreateWorkspaceRequest request) {
 
         return ResponseEntity.ok(
-                workspaceService.create(request)
+                workspaceService.create(
+                        request
+                )
         );
     }
 
@@ -44,14 +50,18 @@ public class WorkspaceController {
             @PathVariable Long id) {
 
         return ResponseEntity.ok(
-                workspaceService.getById(id)
+                workspaceService.getById(
+                        id
+                )
         );
     }
 
     @PostMapping("/{workspaceId}/members")
     public ResponseEntity<WorkspaceMember> addMember(
             @PathVariable Long workspaceId,
-            @RequestBody AddMemberRequest request) {
+            @Valid
+            @RequestBody
+            AddMemberRequest request) {
 
         return ResponseEntity.ok(
                 workspaceService.addMember(
@@ -66,11 +76,28 @@ public class WorkspaceController {
             @PathVariable Long workspaceId) {
 
         return ResponseEntity.ok(
-                workspaceService.getMembers(workspaceId)
+                workspaceService.getMembers(
+                        workspaceId
+                )
         );
     }
 
-    @GetMapping("/{workspaceId}/members/{userId}/exists")
+    @GetMapping("/{workspaceId}/members/{userId}")
+    public ResponseEntity<WorkspaceMember> getMember(
+            @PathVariable Long workspaceId,
+            @PathVariable Long userId) {
+
+        return ResponseEntity.ok(
+                workspaceService.getMember(
+                        workspaceId,
+                        userId
+                )
+        );
+    }
+
+    @GetMapping(
+            "/{workspaceId}/members/{userId}/exists"
+    )
     public ResponseEntity<Boolean> isMember(
             @PathVariable Long workspaceId,
             @PathVariable Long userId) {
@@ -84,13 +111,15 @@ public class WorkspaceController {
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Workspace>> getUserWorkspaces(
+    public ResponseEntity<List<Workspace>>
+    getUserWorkspaces(
             @PathVariable Long userId) {
 
         return ResponseEntity.ok(
-                workspaceService.getUserWorkspaces(
-                        userId
-                )
+                workspaceService
+                        .getUserWorkspaces(
+                                userId
+                        )
         );
     }
 
@@ -107,7 +136,30 @@ public class WorkspaceController {
         );
     }
 
-    @DeleteMapping("/{workspaceId}/members/{userId}")
+    @PatchMapping(
+            "/{workspaceId}/members/{userId}/role"
+    )
+    public ResponseEntity<WorkspaceMember>
+    updateMemberRole(
+            @PathVariable Long workspaceId,
+            @PathVariable Long userId,
+            @Valid
+            @RequestBody
+            UpdateMemberRoleRequest request) {
+
+        return ResponseEntity.ok(
+                workspaceService
+                        .updateMemberRole(
+                                workspaceId,
+                                userId,
+                                request
+                        )
+        );
+    }
+
+    @DeleteMapping(
+            "/{workspaceId}/members/{userId}"
+    )
     public ResponseEntity<Void> removeMember(
             @PathVariable Long workspaceId,
             @PathVariable Long userId) {

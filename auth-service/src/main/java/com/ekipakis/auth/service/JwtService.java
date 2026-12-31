@@ -19,19 +19,27 @@ public class JwtService {
     private long expiration;
 
     private SecretKey getKey() {
+
         return Keys.hmacShaKeyFor(
                 secret.getBytes(StandardCharsets.UTF_8)
         );
     }
 
-    public String generateToken(String email, String role) {
+    public String generateToken(
+            Long userId,
+            String email,
+            String role) {
 
         return Jwts.builder()
                 .subject(email)
+                .claim("userId", userId)
                 .claim("role", role)
                 .issuedAt(new Date())
                 .expiration(
-                        new Date(System.currentTimeMillis() + expiration)
+                        new Date(
+                                System.currentTimeMillis()
+                                        + expiration
+                        )
                 )
                 .signWith(getKey())
                 .compact();

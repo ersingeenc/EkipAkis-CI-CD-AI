@@ -2,8 +2,12 @@ package com.ekipakis.workspace.service;
 
 import com.ekipakis.workspace.dto.AddMemberRequest;
 import com.ekipakis.workspace.dto.CreateWorkspaceRequest;
+import com.ekipakis.workspace.dto.UpdateMemberRoleRequest;
 import com.ekipakis.workspace.entity.Workspace;
 import com.ekipakis.workspace.entity.WorkspaceMember;
+import com.ekipakis.workspace.entity.WorkspaceRole;
+import com.ekipakis.workspace.exception.BusinessException;
+import com.ekipakis.workspace.exception.ResourceNotFoundException;
 import com.ekipakis.workspace.repository.WorkspaceMemberRepository;
 import com.ekipakis.workspace.repository.WorkspaceRepository;
 import org.springframework.stereotype.Service;
@@ -27,36 +31,57 @@ public class WorkspaceService {
 
     public Workspace getById(Long id) {
 
-        return workspaceRepository.findById(id)
+        return workspaceRepository
+                .findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Workspace bulunamadı.")
+                        new ResourceNotFoundException(
+                                "Workspace bulunamadı."
+                        )
                 );
     }
 
     @Transactional
-    public Workspace create(CreateWorkspaceRequest request) {
+    public Workspace create(
+            CreateWorkspaceRequest request) {
 
-        Workspace workspace = Workspace.builder()
-                .name(request.getName())
-                .description(request.getDescription())
-                .ownerId(request.getOwnerId())
-                .build();
+        Workspace workspace =
+                Workspace.builder()
+                        .name(request.getName())
+                        .description(
+                                request.getDescription()
+                        )
+                        .ownerId(
+                                request.getOwnerId()
+                        )
+                        .build();
 
         Workspace savedWorkspace =
-                workspaceRepository.save(workspace);
+                workspaceRepository.save(
+                        workspace
+                );
 
         WorkspaceMember ownerMember =
                 WorkspaceMember.builder()
-                        .workspaceId(savedWorkspace.getId())
-                        .userId(request.getOwnerId())
+                        .workspaceId(
+                                savedWorkspace.getId()
+                        )
+                        .userId(
+                                request.getOwnerId()
+                        )
+                        .role(
+                                WorkspaceRole.SAHIP
+                        )
                         .build();
 
-        memberRepository.save(ownerMember);
+        memberRepository.save(
+                ownerMember
+        );
 
         return savedWorkspace;
     }
 
     public List<Workspace> getAll() {
+
         return workspaceRepository.findAll();
     }
 
@@ -67,24 +92,47 @@ public class WorkspaceService {
         getById(workspaceId);
 
         boolean exists =
-                memberRepository.existsByWorkspaceIdAndUserId(
-                        workspaceId,
-                        request.getUserId()
-                );
+                memberRepository
+                        .existsByWorkspaceIdAndUserId(
+                                workspaceId,
+                                request.getUserId()
+                        );
 
         if (exists) {
-            throw new RuntimeException(
+
+            throw new BusinessException(
                     "Kullanıcı zaten workspace üyesi."
+            );
+        }
+
+        WorkspaceRole role =
+                request.getRole();
+
+        if (role == null) {
+            role = WorkspaceRole.UYE;
+        }
+
+        if (role == WorkspaceRole.SAHIP) {
+
+            throw new BusinessException(
+                    "Yeni üyeye SAHIP rolü verilemez."
             );
         }
 
         WorkspaceMember member =
                 WorkspaceMember.builder()
-                        .workspaceId(workspaceId)
-                        .userId(request.getUserId())
+                        .workspaceId(
+                                workspaceId
+                        )
+                        .userId(
+                                request.getUserId()
+                        )
+                        .role(role)
                         .build();
 
-        return memberRepository.save(member);
+        return memberRepository.save(
+                member
+        );
     }
 
     public List<WorkspaceMember> getMembers(
@@ -92,9 +140,28 @@ public class WorkspaceService {
 
         getById(workspaceId);
 
-        return memberRepository.findByWorkspaceId(
-                workspaceId
-        );
+        return memberRepository
+                .findByWorkspaceId(
+                        workspaceId
+                );
+    }
+
+    public WorkspaceMember getMember(
+            Long workspaceId,
+            Long userId) {
+
+        getById(workspaceId);
+
+        return memberRepository
+                .findByWorkspaceIdAndUserId(
+                        workspaceId,
+                        userId
+                )
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Workspace üyesi bulunamadı."
+                        )
+                );
     }
 
     public boolean isMember(
@@ -117,19 +184,24 @@ public class WorkspaceService {
                 memberRepository
                         .findByUserId(userId)
                         .stream()
-                        .map(WorkspaceMember::getWorkspaceId)
+                        .map(
+                                WorkspaceMember
+                                        ::getWorkspaceId
+                        )
                         .toList();
 
-        return workspaceRepository.findAllById(
-                workspaceIds
-        );
+        return workspaceRepository
+                .findAllById(
+                        workspaceIds
+                );
     }
 
     public Workspace update(
             Long id,
             Workspace newWorkspace) {
 
-        Workspace workspace = getById(id);
+        Workspace workspace =
+                getById(id);
 
         workspace.setName(
                 newWorkspace.getName()
@@ -139,7 +211,49 @@ public class WorkspaceService {
                 newWorkspace.getDescription()
         );
 
-        return workspaceRepository.save(workspace);
+        return workspaceRepository.save(
+                workspace
+        );
+    }
+
+    public WorkspaceMember updateMemberRole(
+            Long workspaceId,
+            Long userId,
+            UpdateMemberRoleRequest request) {
+
+        Workspace workspace =
+                getById(workspaceId);
+
+        WorkspaceMember member =
+                getMember(
+                        workspaceId,
+                        userId
+                );
+
+        if (workspace
+                .getOwnerId()
+                .equals(userId)) {
+
+            throw new BusinessException(
+                    "Workspace sahibinin rolü değiştirilemez."
+            );
+        }
+
+        if (request.getRole()
+                == WorkspaceRole.SAHIP) {
+
+            throw new BusinessException(
+                    "Bir üyeye SAHIP rolü verilemez."
+            );
+        }
+
+        member.setRole(
+                request.getRole()
+        );
+
+        return memberRepository.save(
+                member
+        );
     }
 
     @Transactional
@@ -147,31 +261,26 @@ public class WorkspaceService {
             Long workspaceId,
             Long userId) {
 
-        Workspace workspace = getById(workspaceId);
+        Workspace workspace =
+                getById(workspaceId);
 
-        if (workspace.getOwnerId().equals(userId)) {
-            throw new RuntimeException(
+        if (workspace
+                .getOwnerId()
+                .equals(userId)) {
+
+            throw new BusinessException(
                     "Workspace sahibi workspace'den çıkarılamaz."
             );
         }
 
-        boolean exists =
-                memberRepository
-                        .existsByWorkspaceIdAndUserId(
-                                workspaceId,
-                                userId
-                        );
-
-        if (!exists) {
-            throw new RuntimeException(
-                    "Kullanıcı workspace üyesi değil."
-            );
-        }
-
-        memberRepository
-                .deleteByWorkspaceIdAndUserId(
+        WorkspaceMember member =
+                getMember(
                         workspaceId,
                         userId
                 );
+
+        memberRepository.delete(
+                member
+        );
     }
 }

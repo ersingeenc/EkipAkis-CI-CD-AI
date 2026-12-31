@@ -32,10 +32,20 @@ public class Task {
     @Column(nullable = false)
     private Long assignedUserId;
 
+    /*
+     * Görevi oluşturan kullanıcı.
+     *
+     * Eski kayıtlarımız bulunduğu için şimdilik
+     * nullable=false yapmıyoruz.
+     */
+    private Long createdByUserId;
+
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private TaskStatus status;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private TaskPriority priority;
 
     private LocalDate deadline;
@@ -44,6 +54,7 @@ public class Task {
 
     @PrePersist
     public void prePersist() {
+
         createdAt = LocalDateTime.now();
 
         if (status == null) {
