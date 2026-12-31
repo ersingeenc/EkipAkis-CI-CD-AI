@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: api-gateway-test
+
+server:
+  port: 0
+
+app:
+  jwt:
+    secret: ${EKIPAKIS_TEST_JWT_SECRET}
